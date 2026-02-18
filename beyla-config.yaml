@@ -1,0 +1,9 @@
+discovery:
+  instrument:
+    - open_ports: 8889
+
+prometheus_export:
+  port: 9090
+  path: /metrics
+
+log_level: INFO

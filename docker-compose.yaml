@@ -1,0 +1,64 @@
+version: "3.9"
+
+services:
+  # -------------------------------------------------
+  # TARGET (echo server)
+  # -------------------------------------------------
+  target:
+    container_name: target
+    image: ealen/echo-server:latest
+    environment:
+      BEYLA_LOG_LEVEL: info
+    ports:
+      - "8080:80"
+    networks:
+      - appnet
+
+  # -------------------------------------------------
+  # SOURCE (curl client)
+  # -------------------------------------------------
+  source:
+    container_name: source
+    image: curlimages/curl:latest
+    command: ["sleep", "infinity"]
+    environment:
+      BEYLA_LOG_LEVEL: info
+    networks:
+      - appnet
+
+  # -------------------------------------------------
+  # ENVOY
+  # -------------------------------------------------
+  envoy:
+    container_name: envoy
+    image: envoyproxy/envoy:v1.33-latest
+    volumes:
+      - ./envoy.yaml:/etc/envoy/envoy.yaml:ro
+    networks:
+      - appnet
+    ports:
+      - "8889:8889"
+    environment:
+      BEYLA_LOG_LEVEL: info
+
+  # -------------------------------------------------
+  # BEYLA agent
+  # – attaches to all Linux processes via eBPF
+  # -------------------------------------------------
+  beyla:
+    container_name: beyla
+    image: grafana/beyla:latest
+    privileged: true          # required for eBPF
+    pid: "container:envoy"
+    volumes:
+      - ./beyla-config.yaml:/etc/beyla/config.yml:ro
+    environment:
+      BEYLA_CONFIG_PATH: /etc/beyla/config.yml
+    ports:
+      - "9090:9090"           # metrics scrape endpoint
+    networks:
+      - appnet
+
+networks:
+  appnet:
+    driver: bridge
