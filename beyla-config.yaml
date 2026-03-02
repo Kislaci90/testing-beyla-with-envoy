@@ -5,5 +5,7 @@ discovery:
 prometheus_export:
   port: 9090
   path: /metrics
+  features:
+    - application
 
 log_level: INFO
